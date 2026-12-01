@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     embedding_dim: int = 768
     embedding_cache_dir: Path = BACKEND_DIR / "data" / "cache"
 
+    # Langfuse tracing. Off automatically when keys are missing (and in tests).
+    langfuse_enabled: bool = True
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+    langfuse_public_traces: bool = False  # true = every trace viewable by link (demo / judging)
+
     # Classifier: confidence = llm_weight * llm_score + (1 - llm_weight) * knn_agree
     classifier_llm_weight: float = 0.60
     memory_top_k: int = 5
