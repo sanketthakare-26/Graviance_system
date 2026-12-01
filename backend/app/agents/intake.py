@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.services.geo import TALUKA_COORDS, normalize_locality, normalize_taluka
+from app.services.geo import TALUKA_COORDS, find_taluka_in_text, normalize_locality, normalize_taluka
 from app.services.llm import LLM, LLMResult
 from app.services.pii import mask_pii
 from app.services.safety_terms import injection_matches, sensitive_matches
@@ -64,6 +64,12 @@ Rules:
 - affected: your best estimate of how many people the problem touches.
 """
 
+LOCATION_QUESTION = {
+    "en": "Which taluka and village or area is this in?",
+    "hi": "यह समस्या किस तालुका और गाँव या इलाके में है?",
+    "mr": "ही समस्या कोणत्या तालुक्यात आणि गावात किंवा भागात आहे?",
+}
+
 HELPLINES = {
     "en": "If you are in danger, call 112 now. Child helpline 1098 · Women helpline 181. "
           "A trained officer will contact you confidentially. Your identity is hidden from other staff.",
@@ -105,6 +111,8 @@ def run_intake(llm: LLM, text: str, *, localities: list[str], previous: IntakeDr
 
     # Code-level clean-up: trust only known talukas; never more than one follow-up.
     taluka = normalize_taluka(d.taluka)
+    if taluka not in TALUKA_COORDS:  # LLM gave none or an unknown name: look in the complaint itself
+        taluka = find_taluka_in_text(f"{masked} {masked_answer or ''} {d.description_en}")
     d.taluka = taluka if taluka in TALUKA_COORDS else None
     d.locality = normalize_locality(d.locality)
     if d.taluka is None and "location" not in d.missing_fields:
@@ -120,6 +128,9 @@ def run_intake(llm: LLM, text: str, *, localities: list[str], previous: IntakeDr
         d.asks_to_bypass_rules = True
     if d.sensitive_hint or previous is not None or not d.missing_fields:
         d.follow_up_question = None
+    elif "location" in d.missing_fields and not d.follow_up_question:
+        # never file a non-sensitive complaint without asking where it is (the LLM may omit the question)
+        d.follow_up_question = LOCATION_QUESTION[_ui_lang(d.language)]
 
     signals = {"pii_masked": pii_found, "sensitive_terms": sens, "injection_terms": inj, "masked_text": masked}
     return d, result, signals

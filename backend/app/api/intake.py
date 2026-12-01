@@ -18,13 +18,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_pipeline
-from app.agents.intake import IntakeDraft, confirmation_card, helpline_message, run_intake
+from app.agents.intake import LOCATION_QUESTION, IntakeDraft, confirmation_card, helpline_message, run_intake
 from app.api.grievances import grievance_view, why_card
 from app.api.schemas import GrievanceCreate
 from app.db.models import Category, HistoryCase
 from app.db.session import get_db
 from app.services.audit_chain import append_audit
 from app.services.grievance_service import create_grievance_record
+from app.services.geo import find_taluka_in_text
 from app.services.known_issue import find_known_issue
 from app.services.llm import LLMError, get_llm
 from app.services.pii import mask_pii
@@ -80,12 +81,17 @@ def _put(draft_id: str, entry: dict) -> None:
 
 
 def _fallback_draft(text: str, lang: str | None) -> IntakeDraft:
-    """When every LLM is down the citizen can still file: an officer will structure it."""
+    """When every LLM is down the citizen can still file: an officer will structure it. The taluka is
+    still found in code when the text names one, and the location is still asked for if it is missing."""
+    taluka = find_taluka_in_text(text)
+    sensitive = bool(sensitive_matches(text))
+    ask = not taluka and not sensitive
     return IntakeDraft(language=lang or "mixed", description_original=text, description_en=text,
-                       category_guess="unknown", taluka=None, locality=None, urgency="medium",
-                       affected="individual", vulnerable_groups=[], sensitive_hint=bool(sensitive_matches(text)),
-                       asks_to_bypass_rules=bool(injection_matches(text)), missing_fields=["location"],
-                       follow_up_question=None, extraction_confidence=0.0, sentiment="concerned")
+                       category_guess="unknown", taluka=taluka, locality=None, urgency="medium",
+                       affected="individual", vulnerable_groups=[], sensitive_hint=sensitive,
+                       asks_to_bypass_rules=bool(injection_matches(text)), missing_fields=["location"] if ask else [],
+                       follow_up_question=LOCATION_QUESTION[lang if lang in LOCATION_QUESTION else "en"] if ask else None,
+                       extraction_confidence=0.0, sentiment="concerned")
 
 
 @router.post("/draft")

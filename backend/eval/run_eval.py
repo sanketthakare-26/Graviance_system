@@ -93,7 +93,8 @@ def main() -> int:
                    "output_tokens": u1["output_tokens"] - u0["output_tokens"],
                    "embedded_texts": e1["texts"] - e0["texts"], "error": why["confidence"].get("error")}
             if "pair_of" in case:
-                first_inc = inc_of.get(case["pair_of"])
+                # the incident is created when the SECOND complaint joins, and assigned to both: re-read the first
+                first_inc = c.get(f"/api/grievances/{gid_of[case['pair_of']]}").json().get("incident_id")
                 row["pair_of"], row["duplicate_expected"] = case["pair_of"], case["duplicate"]
                 row["linked_to_pair"] = bool(first_inc and g["incident_id"] == first_inc)
                 row["linked_elsewhere"] = bool(g["incident_id"] and not row["linked_to_pair"])

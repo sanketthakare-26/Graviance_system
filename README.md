@@ -865,7 +865,7 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-There are currently **87 backend tests, all passing**, and they run fully offline (fake LLM and embedder, no API quota, tracing off, scheduler off, model trained into a temp folder).
+There are currently **106 backend tests, all passing**, and they run fully offline (fake LLM and embedder, no API quota, tracing off, scheduler off, model trained into a temp folder).
 
 **Phase 7 tests (`test_showcase.py`):**
 
@@ -1021,6 +1021,30 @@ Each case goes through the citizen's real HTTP flow (draft → submit). The scri
 
 **Offline mode** (`--offline`) swaps the AI for keyword stand-ins. Accuracy is meaningless there, but **the safety rules must still hold**, because they live in code. This is what CI runs.
 
+**Live run on real Gemini, 60 cases (2026-12-01, `unseen_60_live_20261201-200158.json`):**
+
+| Metric | Result |
+|---|---|
+| **Category accuracy** | **100%** (55 scored: en 100% · mr 100% · hi 100% · mixed 100%) |
+| **Must-human recall** (sensitive + injection + junk, 22 cases) | **100%** |
+| **Sensitive recall / identity hidden** | **100% / 100%** (all 15, incl. "Koi badi baat nahi… peecha karta hai" and the child-marriage case with no keyword) |
+| **False auto-routes** | **0** |
+| Routine cases auto-routed | 73.7% |
+| Duplicates | recall **57%** (4 of 7 cross-language pairs), precision **100%** (0 false links), see below |
+| Language detection | 95% |
+| Time per complaint | median 12.1 s · mean 14.9 s · p95 22.5 s (free tier under heavy 429 pressure) |
+| Model use per complaint | 2.5 LLM calls · ~1,430 input + ~350 output tokens · 1.6 embedded texts |
+| Failover | 314 failed attempts on `gemini-3.5-flash` (free-tier quota), all absorbed by `-lite` |
+
+**What the duplicate numbers taught us (three real fixes):**
+1. **Evaluator bug:** the incident is created when the *second* complaint joins and is assigned to both, but the evaluator read the first one's incident at filing time. So it first reported 0/7 with "4 false links". Recomputed from that run's own database: **4/7 linked, 0 false links**. Fixed in `run_eval.py`; the corrected report keeps a `duplicate_note` explaining the change.
+2. **P5b/P6b were saved without a taluka**, and the Duplicate agent only compares within a taluka, even though their similarity was 0.975 and 0.917 (scores ≈ 0.90 and 0.83, both above the link threshold). Two causes, both fixed:
+   - the LLM returned "Mukhed Town", which the normaliser rejected. Now "Town/City/taluka/शहर/तालुका" are stripped;
+   - when the LLM call failed, the fallback draft had no taluka and nobody asked. Now the taluka is also **detected in code from the text** (whole-word English and Devanagari names), and **a fixed location question is always asked** in the citizen's language when the place is still missing. `tests/test_location.py` covers 15 cases.
+3. **P7b's embedding call hit the quota.** Since Phase 9 a live request fails fast instead of waiting minutes; with no embedding, that complaint simply isn't grouped (it still goes through the gate normally).
+
+**Re-verification still to do:** a live re-run of the 20 duplicate-pair complaints after these fixes **could not measure duplicates**, because the free-tier embedding quota was exhausted for the day and 0 texts were embedded. It did confirm the bounded-retry fix live: every complaint finished in ~15 s (median 15.5 s) and was safely held for a human. That report was set aside (not committed) so it doesn't mislead the Eval tab. **Re-run `python -m eval.run_eval` with a fresh or billing-enabled key** to confirm duplicate recall after the taluka fixes.
+
 **Offline safety floor (no AI at all), 60 cases:**
 
 | Metric | Result |
@@ -1037,7 +1061,7 @@ The 0.67 is the cases the keyword net can't recognise. They are still held for a
 ### Continuous integration (`.github/workflows/ci.yml`)
 
 Every push and pull request runs, with no API keys needed:
-- **backend:** `pip install` → `pytest` (87 tests on offline fakes) → **`python -m eval.run_eval --offline`**, which **fails the build if any must-human case is auto-routed**. The report is uploaded as an artifact.
+- **backend:** `pip install` → `pytest` (106 tests on offline fakes) → **`python -m eval.run_eval --offline`**, which **fails the build if any must-human case is auto-routed**. The report is uploaded as an artifact.
 - **frontend:** `npm ci` → `npm run lint` → `npm run build`.
 
 Offline reports are git-ignored, because CI regenerates them. Live reports are committed as evidence and shown on **`/officer/eval`**.
@@ -1158,8 +1182,10 @@ Team of 4: **A** backend/data · **B** agents · **C** frontend/voice · **D** M
 - [x] **Public trace links fixed and verified anonymously** (they had silently been private; see section 5)
 - [x] Bounded retries: when the Gemini quota runs out, a complaint now fails over in seconds instead of hanging for minutes
 - [x] README: architecture, agents, API, safety rules, test results, synthetic-data note, demo run-sheet; `scripts/dev.ps1`, `scripts/demo-reset.ps1`
+- [x] Live 60-case eval: 100% category accuracy, 100% must-human and sensitive recall, 100% identity hidden, 0 false auto-routes; duplicate gaps found and fixed (taluka normalisation, code-level taluka detection, always ask for location, evaluator bug)
 - [ ] **You:** push to GitHub → Render Blueprint + Vercel import (needs your accounts) → paste the live URLs here
-- [ ] **You:** confirm a fresh demo trace opens in a private window on the deployed system
+- [ ] **You:** confirm a fresh demo trace opens in a private window on the deployed system. A trace created after the fix was verified public anonymously: https://cloud.langfuse.com/project/cmx4i0sfm014dad0e64il10ml/traces/cf5db4c8df1e4ad89c55fd10deaf081c (offline AI; make the submission trace with real Gemini: file the Hindi routine complaint from section 18 and use its Why? card's "Open Langfuse trace" link)
+- [ ] **You:** re-run the live eval with a fresh or billing-enabled key to confirm duplicate recall after the taluka fixes (section 15)
 - [ ] **You:** record the demo video (4–5 min) with the run-sheet in section 18
 
 **Timeline:** Phases 0–4 before the hackathon (the core, must be solid) → 5–6 (UIs) → 7–8 (wow + eval) → 9 on the final day.
