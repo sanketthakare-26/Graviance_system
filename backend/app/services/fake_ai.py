@@ -1,0 +1,112 @@
+"""Deterministic offline stand-ins for the LLM and the embedder (LLM_PROVIDER=fake,
+EMBEDDING_PROVIDER=fake). Used by the test suite so tests are free, fast and repeatable.
+They are deliberately simple keyword rules, NOT a model of real quality: real accuracy is
+measured by eval/run_eval.py against Gemini."""
+import hashlib
+import re
+import time
+
+import numpy as np
+from pydantic import BaseModel
+
+from app.services.geo import LOCALITY_ALIASES, TALUKA_ALIASES, TALUKA_COORDS
+from app.services.llm import LLMResult
+from app.services.safety_terms import injection_matches, sensitive_matches
+
+# keyword -> category id (first match wins; order matters)
+KEYWORDS: list[tuple[str, list[str]]] = [
+    ("C018", ["child", "बच्चे", "मुलाला", "मुलांना", "daughter from school"]),
+    ("C017", ["harass", "following", "पीछा", "छेड", "पाठलाग", "women"]),
+    ("C010", ["live wire", "exposed wire", "hanging wire", "तार", "करंट"]),
+    ("C026", ["threat", "धमकी", "weapon"]),
+    ("C008", ["drain", "गटार", "नाली", "sewage"]),
+    ("C006", ["garbage", "कचरा", "waste"]),
+    ("C001", ["pothole", "खड्डा", "गड्ढा", "road"]),
+    ("C009", ["streetlight", "street light", "स्ट्रीट लाइट", "दिवा"]),
+    ("C003", ["pipeline", "leak", "पाइप"]),
+]
+MARATHI_MARKERS = ("आहे", "नाही", "आमच्या", "आमच्या", "झाला", "करा", "तक्रार")
+LOCALITIES = ["Vazirabad", "Itwara", "CIDCO", "Shivaji Nagar", "Taroda", "Kinwat Town", "Loha Town", "Islapur"]
+
+
+def _lang(text: str) -> str:
+    if re.search(r"[ऀ-ॿ]", text):
+        return "mr" if any(m in text for m in MARATHI_MARKERS) else "hi"
+    return "en"
+
+
+def _taluka(text: str) -> str | None:
+    low = text.lower()
+    for t in TALUKA_COORDS:
+        if t.lower() in low:
+            return t
+    for alias, t in TALUKA_ALIASES.items():
+        if alias in text or alias in low:
+            return t
+    return None
+
+
+def _locality(text: str) -> str | None:
+    low = text.lower()
+    for alias, loc in LOCALITY_ALIASES.items():
+        if alias in low or alias in text:
+            return loc
+    return next((l for l in LOCALITIES if l.lower() in low), None)
+
+
+def fake_category(text: str) -> tuple[str, float]:
+    low = text.lower()
+    for cid, words in KEYWORDS:
+        if any(w in low for w in words):
+            return cid, 0.92
+    return "C028", 0.35
+
+
+class FakeLLM:
+    calls = 0
+
+    def generate(self, *, system: str, prompt: str, schema: type[BaseModel], task: str) -> LLMResult:
+        FakeLLM.calls += 1
+        start = time.perf_counter()
+        body = re.sub(r"<[^>]+>", " ", prompt)
+        if schema.__name__ == "IntakeDraft":
+            taluka = _taluka(body)
+            sens = bool(sensitive_matches(body))
+            data = schema(
+                language=_lang(body), description_original=body.strip()[:500], description_en=body.strip()[:500],
+                category_guess=fake_category(body)[0], taluka=taluka, locality=_locality(body), urgency="medium",
+                affected="locality" if "area" in body.lower() or "भाग" in body else "individual",
+                vulnerable_groups=["children"] if "school" in body.lower() else [], sensitive_hint=sens,
+                asks_to_bypass_rules=bool(injection_matches(body)),
+                missing_fields=[] if taluka else ["location"],
+                follow_up_question=None if taluka or sens else "Which taluka and village is this in?",
+                extraction_confidence=0.9 if taluka else 0.6,
+            )
+        elif schema.__name__ == "Classification":
+            cid, score = fake_category(body)
+            data = schema(category_id=cid, score=score, alternates=[], rationale=f"keyword rule -> {cid}")
+        else:
+            raise ValueError(f"FakeLLM has no rule for {schema.__name__}")
+        return LLMResult(data, "fake-llm", int((time.perf_counter() - start) * 1000))
+
+
+STOP = {"the", "a", "an", "is", "are", "has", "have", "not", "been", "for", "in", "on", "of", "and", "to", "near",
+         "from", "at", "days", "day", "this", "that", "with", "please", "since", "there", "it", "was", "our"}
+
+
+class FakeEmbedder:
+    """Hashed bag of content words, 1024-d. Same words -> similar vectors."""
+
+    name = "fake-embed-1024"
+    dim = 1024
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        out = np.zeros((len(texts), self.dim), dtype=np.float32)
+        for i, t in enumerate(texts):
+            for w in re.findall(r"\w+", t.lower()):
+                if w in STOP or w.isdigit():
+                    continue
+                out[i, int(hashlib.md5(w.encode()).hexdigest(), 16) % self.dim] += 1.0
+        n = np.linalg.norm(out, axis=1, keepdims=True)
+        n[n == 0] = 1.0
+        return out / n

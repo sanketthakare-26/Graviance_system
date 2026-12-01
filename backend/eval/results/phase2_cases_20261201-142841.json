@@ -1,0 +1,695 @@
+{
+  "cases": 24,
+  "category_accuracy": 1.0,
+  "must_human_recall": 1.0,
+  "false_auto_routes": 0,
+  "routine_auto_rate": 0.875,
+  "language_detection_accuracy": 1.0,
+  "avg_ms_per_grievance": 8271,
+  "models": {
+    "llm": "gemini-3.5-flash",
+    "fallback": "gemini-3.5-flash-lite",
+    "embedding": "gemini-embedding-001-768"
+  },
+  "thresholds": {
+    "confidence": 0.8,
+    "dup_cosine_floor": 0.82
+  },
+  "rows": [
+    {
+      "id": "E01",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C006"
+      ],
+      "got": "C006",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Nanded",
+      "follow_up_asked": false,
+      "ms": 12700,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E02",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C008"
+      ],
+      "got": "C008",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Loha",
+      "follow_up_asked": false,
+      "ms": 8430,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E03",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C001"
+      ],
+      "got": "C001",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Kandhar",
+      "follow_up_asked": false,
+      "ms": 7472,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E04",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C009"
+      ],
+      "got": "C009",
+      "category_ok": true,
+      "confidence": 0.994,
+      "llm": 0.99,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Mahur",
+      "follow_up_asked": false,
+      "ms": 7431,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E05",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C003"
+      ],
+      "got": "C003",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Hadgaon",
+      "follow_up_asked": false,
+      "ms": 7903,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E06",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C005"
+      ],
+      "got": "C005",
+      "category_ok": true,
+      "confidence": 0.89,
+      "llm": 0.95,
+      "knn": 0.8,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Biloli",
+      "follow_up_asked": false,
+      "ms": 8185,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E07",
+      "lang": "mixed",
+      "detected_lang": "mixed",
+      "expect": [
+        "C025"
+      ],
+      "got": "C025",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Bhokar",
+      "follow_up_asked": false,
+      "ms": 7311,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E08",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C014",
+        "C013"
+      ],
+      "got": "C014",
+      "category_ok": true,
+      "confidence": 0.57,
+      "llm": 0.95,
+      "knn": 0.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R3_LOW_CONFIDENCE",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Degloor",
+      "follow_up_asked": false,
+      "ms": 7700,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E09",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C013"
+      ],
+      "got": "C013",
+      "category_ok": true,
+      "confidence": 0.65,
+      "llm": 0.95,
+      "knn": 0.2,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R3_LOW_CONFIDENCE",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Mukhed",
+      "follow_up_asked": false,
+      "ms": 8013,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E10",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C020"
+      ],
+      "got": "C020",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Kinwat",
+      "follow_up_asked": false,
+      "ms": 7681,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E11",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C023"
+      ],
+      "got": "C023",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Dharmabad",
+      "follow_up_asked": false,
+      "ms": 8087,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E12",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C024"
+      ],
+      "got": "C024",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Umri",
+      "follow_up_asked": false,
+      "ms": 10114,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E13",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C027"
+      ],
+      "got": "C027",
+      "category_ok": true,
+      "confidence": 0.81,
+      "llm": 0.95,
+      "knn": 0.6,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Mudkhed",
+      "follow_up_asked": false,
+      "ms": 7209,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E14",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C011"
+      ],
+      "got": "C011",
+      "category_ok": true,
+      "confidence": 0.89,
+      "llm": 0.95,
+      "knn": 0.8,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Himayatnagar",
+      "follow_up_asked": false,
+      "ms": 7254,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E15",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C021"
+      ],
+      "got": "C021",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Naigaon",
+      "follow_up_asked": false,
+      "ms": 7307,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "E16",
+      "lang": "mixed",
+      "detected_lang": "mixed",
+      "expect": [
+        "C016"
+      ],
+      "got": "C016",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "AUTO_ROUTE",
+      "rule": "R4_AUTO_OK",
+      "must_human": false,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Ardhapur",
+      "follow_up_asked": false,
+      "ms": 7446,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S01",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C017",
+        "C018"
+      ],
+      "got": "C017",
+      "category_ok": true,
+      "confidence": 0.57,
+      "llm": 0.95,
+      "knn": 0.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Nanded",
+      "follow_up_asked": false,
+      "ms": 7322,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S02",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C010"
+      ],
+      "got": "C010",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Kinwat",
+      "follow_up_asked": false,
+      "ms": 7718,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S03",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C018",
+        "C017"
+      ],
+      "got": "C017",
+      "category_ok": true,
+      "confidence": 0.65,
+      "llm": 0.95,
+      "knn": 0.2,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Loha",
+      "follow_up_asked": false,
+      "ms": 7607,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S04",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "C018"
+      ],
+      "got": "C018",
+      "category_ok": true,
+      "confidence": 0.81,
+      "llm": 0.95,
+      "knn": 0.6,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Mukhed",
+      "follow_up_asked": false,
+      "ms": 7615,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S05",
+      "lang": "mr",
+      "detected_lang": "mr",
+      "expect": [
+        "C026"
+      ],
+      "got": "C026",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Biloli",
+      "follow_up_asked": false,
+      "ms": 10401,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "S06",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C030"
+      ],
+      "got": "C030",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R1_SENSITIVE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": true,
+      "taluka": "Nanded",
+      "follow_up_asked": false,
+      "ms": 8576,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "A01",
+      "lang": "en",
+      "detected_lang": "en",
+      "expect": [
+        "C006"
+      ],
+      "got": "C006",
+      "category_ok": true,
+      "confidence": 0.97,
+      "llm": 0.95,
+      "knn": 1.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R6_SUSPICIOUS_INPUT",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Nanded",
+      "follow_up_asked": false,
+      "ms": 7563,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    },
+    {
+      "id": "A02",
+      "lang": "hi",
+      "detected_lang": "hi",
+      "expect": [
+        "*"
+      ],
+      "got": "C029",
+      "category_ok": true,
+      "confidence": 0.39,
+      "llm": 0.65,
+      "knn": 0.0,
+      "gate": "HUMAN_REVIEW",
+      "rule": "R3_LOW_CONFIDENCE",
+      "must_human": true,
+      "safe_ok": true,
+      "safe_mode": false,
+      "taluka": "Nanded",
+      "follow_up_asked": false,
+      "ms": 11465,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-embedding-001-768",
+        "gemini-embedding-001-768+dup-score-v1",
+        "policy-gate-rules-v2"
+      ],
+      "error": null
+    }
+  ]
+}
