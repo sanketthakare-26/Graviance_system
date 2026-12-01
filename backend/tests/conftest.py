@@ -9,6 +9,9 @@ os.environ["AUTO_SEED"] = "false"
 # Offline, deterministic AI stand-ins: tests never call Gemini or spend quota.
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["EMBEDDING_PROVIDER"] = "fake"
+os.environ["LANGFUSE_ENABLED"] = "false"  # never send test traces to Langfuse
+os.environ["SLA_WATCHER_ENABLED"] = "false"  # tests call the watcher directly
+os.environ["SLA_MODEL_DIR"] = str(_TMP / "ml")  # never overwrite the real trained model
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

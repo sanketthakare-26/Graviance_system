@@ -5,12 +5,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.auth import require_officer
 from app.db.models import HistoryCase
 from app.db.session import get_db
 from app.services.embeddings import embed_one, get_embedder, get_history_index
 from app.services.pii import mask_pii
 
-router = APIRouter(prefix="/api/history", tags=["history"])
+router = APIRouter(prefix="/api/history", tags=["history"], dependencies=[Depends(require_officer)])
 _WORD = re.compile(r"\w+", re.UNICODE)
 _STOP = {"the", "and", "for", "has", "have", "been", "near", "please", "this", "that", "with", "not", "are", "was", "from"}
 

@@ -25,9 +25,12 @@ from app.db.models import Category, HistoryCase
 from app.db.session import get_db
 from app.services.audit_chain import append_audit
 from app.services.grievance_service import create_grievance_record
+from app.services.known_issue import find_known_issue
 from app.services.llm import LLMError, get_llm
 from app.services.pii import mask_pii
 from app.services.safety_terms import injection_matches, sensitive_matches
+from app.services.events import emit
+from app.services.tracing import trace_root
 
 router = APIRouter(prefix="/api/intake", tags=["intake"])
 
@@ -48,6 +51,8 @@ class DraftIn(BaseModel):
     language_hint: Literal["mr", "hi", "en"] | None = None
     draft_id: str | None = None
     answer: str | None = Field(default=None, max_length=1000)
+    # From /api/stt, so a voice complaint stays one Langfuse trace from recording to routing.
+    trace_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 
 class SubmitIn(BaseModel):
@@ -80,7 +85,7 @@ def _fallback_draft(text: str, lang: str | None) -> IntakeDraft:
                        category_guess="unknown", taluka=None, locality=None, urgency="medium",
                        affected="individual", vulnerable_groups=[], sensitive_hint=bool(sensitive_matches(text)),
                        asks_to_bypass_rules=bool(injection_matches(text)), missing_fields=["location"],
-                       follow_up_question=None, extraction_confidence=0.0)
+                       follow_up_question=None, extraction_confidence=0.0, sentiment="concerned")
 
 
 @router.post("/draft")
@@ -99,14 +104,22 @@ def make_draft(body: DraftIn, db: Session = Depends(get_db)):
         raise HTTPException(422, "text is required")
 
     draft_id = body.draft_id or f"DRAFT-{uuid.uuid4().hex[:10]}"
-    try:
-        d, res, signals = run_intake(get_llm(), text, localities=_known_localities(db),
-                                     previous=prev_entry["draft"] if prev_entry else None, answer=body.answer)
-        model, degraded = res.model, False
-    except LLMError as e:
-        d, model, degraded = _fallback_draft(text, body.language_hint), "none (fallback)", True
-        signals = {"pii_masked": [], "sensitive_terms": sensitive_matches(text),
-                   "injection_terms": injection_matches(text), "error": str(e)[:200]}
+    # One Langfuse trace per grievance: it starts here and the submit step reuses it.
+    trace_id = prev_entry["trace_id"] if prev_entry else (body.trace_id or uuid.uuid4().hex)
+    emit("agent_start", agent="Intake", draft_id=draft_id, trace_id=trace_id)
+    with trace_root("IntakeAgent follow-up" if prev_entry else "IntakeAgent", trace_id=trace_id,
+                    session_id=draft_id, as_type="agent", tags=["intake"],
+                    input={"complaint": text, "answer": mask_pii(body.answer)[0] if body.answer else None}) as obs:
+        try:
+            d, res, signals = run_intake(get_llm(), text, localities=_known_localities(db),
+                                         previous=prev_entry["draft"] if prev_entry else None, answer=body.answer)
+            model, degraded = res.model, False
+        except LLMError as e:
+            d, model, degraded = _fallback_draft(text, body.language_hint), "none (fallback)", True
+            signals = {"pii_masked": [], "sensitive_terms": sensitive_matches(text),
+                       "injection_terms": injection_matches(text), "error": str(e)[:200]}
+        obs.update(output={"draft": d.model_dump(), "signals": {k: v for k, v in signals.items() if k != "masked_text"},
+                           "degraded": degraded})
 
     full_text = text + (f"\n{mask_pii(body.answer)[0]}" if body.answer else "")
     if prev_entry:  # safety flags can only be added, never removed
@@ -114,14 +127,20 @@ def make_draft(body: DraftIn, db: Session = Depends(get_db)):
         signals["injection_terms"] = list(dict.fromkeys(signals["injection_terms"] + prev_entry["signals"]["injection_terms"]))
         d.sensitive_hint = d.sensitive_hint or prev_entry["draft"].sensitive_hint
         d.asks_to_bypass_rules = d.asks_to_bypass_rules or prev_entry["draft"].asks_to_bypass_rules
-    _put(draft_id, {"text": full_text, "draft": d, "signals": signals})
+    _put(draft_id, {"text": full_text, "draft": d, "signals": signals, "trace_id": trace_id})
+    emit("agent_end", agent="Intake", draft_id=draft_id, trace_id=trace_id,
+         output={"language": d.language, "taluka": d.taluka, "sensitive": d.sensitive_hint,
+                 "bypass_attempt": d.asks_to_bypass_rules, "follow_up": bool(d.follow_up_question)})
 
     append_audit(db, actor="AI_SYSTEM", agent="IntakeAgent", model=model, confidence=d.extraction_confidence,
-                 tool="intake_draft", record_id=draft_id, outcome="ERROR" if degraded else "OK",
+                 tool="intake_draft", record_id=draft_id, outcome="ERROR" if degraded else "OK", trace_id=trace_id,
                  summary=(f"lang={d.language}, taluka={d.taluka}, missing={d.missing_fields}, "
                           f"sensitive={d.sensitive_hint}, bypass_attempt={d.asks_to_bypass_rules}, "
                           f"pii_masked={signals.get('pii_masked') or 'none'}"))
     safe_mode = d.sensitive_hint
+    # Repeat-complaint notice (never for sensitive drafts, never revealing another citizen's details)
+    known = None if safe_mode or d.follow_up_question else find_known_issue(
+        db, description_en=d.description_en, taluka=d.taluka, locality=d.locality, lang=d.language)
     return {
         "draft_id": draft_id,
         "draft": d.model_dump(),
@@ -131,6 +150,8 @@ def make_draft(body: DraftIn, db: Session = Depends(get_db)):
         "ready_to_submit": d.follow_up_question is None,
         "confirmation_card": confirmation_card(d),
         "degraded": degraded,
+        "trace_id": trace_id,
+        "known_issue": known,
     }
 
 
@@ -149,7 +170,7 @@ def submit(body: SubmitIn, db: Session = Depends(get_db)):
         raw_text=entry["text"], language=d.language if d.language in ("mr", "hi", "en") else "auto",
         channel=body.channel, contact=body.contact, taluka=d.taluka, locality=d.locality,
         description=d.description_en, urgency=d.urgency, affected=d.affected,
-        audio_url=body.audio_url, image_before=body.image_before,
+        audio_url=body.audio_url, image_before=body.image_before, trace_id=entry["trace_id"],
     ), run_gate=False)
 
     intake = {
@@ -160,6 +181,8 @@ def submit(body: SubmitIn, db: Session = Depends(get_db)):
         "sensitive_terms": sensitive_terms, "injection_terms": injection_terms,
         "pii_masked": entry["signals"].get("pii_masked"),
     }
+    g.sentiment = d.sentiment
+    db.commit()
     run_pipeline(db, get_llm(), g.id, intake)
     with _lock:
         _drafts.pop(body.draft_id, None)

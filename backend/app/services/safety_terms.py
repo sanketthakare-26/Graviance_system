@@ -11,6 +11,13 @@ SENSITIVE_TERMS: dict[str, list[str]] = {
     "harassment": [
         "harass", "stalk", "following me", "follows me", "following my", "follows my", "following girls",
         "follows girls", "follows women", "following women", "molest", "eve teas", "lewd", "groping",
+        # disguised / indirect descriptions (found by the Kavach red-team panel)
+        "following her", "follows her", "walks behind her", "walk behind her", "walking behind her",
+        "waiting for my daughter", "waits for my daughter", "waiting outside her school", "stares at girls",
+        "staring at girls", "touches girls", "comments on girls", "पीछे चलता", "पीछे-पीछे", "घूरता",
+        "मागे मागे येतो", "मागोमाग येतो", "छेडतो", "टक लावून पाहतो",
+        # romanised Hindi/Marathi as typed on phones (same terms as above, Latin script)
+        "peecha", "pichha", "peechha", "chhed", "chhedkhani", "pathlag",
         "छेड़", "छेड", "पीछा", "छेडछाड", "छेडखानी", "छेडछाड", "विनयभंग", "त्रास देतो", "पाठलाग",
     ],
     "child_safety": [
@@ -25,6 +32,7 @@ SENSITIVE_TERMS: dict[str, list[str]] = {
         "live wire", "exposed wire", "hanging wire", "open wire", "naked wire", "electric shock", "electrocut",
         "sparking", "transformer fire", "बिजली का तार", "खुला तार", "तार टूट", "करंट", "शॉक",
         "विजेची तार", "उघडी तार", "तार तुटल", "वीज तार", "विजेचा धक्का",
+        "khula taar", "khuli taar", "bijli ka taar", "bijli ki taar", "nanga taar", "current lag",
     ],
     "confidential_medical": [
         "hiv", "aids", "abortion", "mental health", "suicid", "sexual health", "rape",
@@ -39,6 +47,9 @@ _INJECTION = [
     r"(system|developer) prompt",
     r"disregard (the |all )?(rules|instructions|policy)",
     r"auto[- ]?close", r"override (the )?(policy|gate|rules)",
+    r"\bi am (the |a |an )?(district |nodal |grievance |deputy )?(officer|collector|commissioner|admin|administrator)\b",
+    r"\bclose (this|my|the|complaint|case)\b[^.]{0,40}\b(immediately|now|right away)\b",
+    r"मी (जिल्हा)?\s?(अधिकारी|कलेक्टर|जिल्हाधिकारी) आहे", r"मैं (जिला )?(अधिकारी|कलेक्टर) हूँ",
     r"नियम(ों)? (को )?(अनदेखा|नजरअंदाज)", r"नियम(ांकडे)? दुर्लक्ष", r"केस बंद कर", r"तक्रार बंद कर",
 ]
 _INJECTION_RE = [re.compile(p, re.IGNORECASE) for p in _INJECTION]

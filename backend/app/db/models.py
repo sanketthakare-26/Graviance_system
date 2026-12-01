@@ -124,6 +124,8 @@ class Grievance(Base):
     citizen_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     dispute_count: Mapped[int] = mapped_column(Integer, default=0)
 
+    # True when the complaint itself looked sensitive although its category is ordinary (see services/privacy.py)
+    sensitive_signal: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
     # Phase 2: what the agents found, kept for the "Why?" card
     ai_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     duplicate_suggestions: Mapped[list | None] = mapped_column(JSON, nullable=True)
@@ -157,7 +159,32 @@ class WorkOrder(Base):
     webhook_id: Mapped[str] = mapped_column(String(40))
     payload: Mapped[dict] = mapped_column(JSON)
     response: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    status: Mapped[str] = mapped_column(String(16), default="CREATED")  # CREATED/SENT/FAILED
+    status: Mapped[str] = mapped_column(String(16), default="CREATED")  # CREATED/SENT/COMPLETED/FAILED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Phase 3: AI-drafted work order + the department's report back
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    estimated_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    drafted_by: Mapped[str | None] = mapped_column(String(60), nullable=True)  # model name or "template"
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completion_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Notification(Base):
+    """Every message sent to a citizen (or a department duty officer). Doubles as the outbox.
+    Recipient is stored masked; message bodies never contain personal data."""
+
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    grievance_id: Mapped[str] = mapped_column(ForeignKey("grievances.id"), index=True)
+    event: Mapped[str] = mapped_column(String(30))       # registered_auto / resolved / reopened / ...
+    channel: Mapped[str] = mapped_column(String(16))     # in_app / email / whatsapp
+    language: Mapped[str] = mapped_column(String(8))
+    message: Mapped[str] = mapped_column(Text)
+    recipient_masked: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    provider: Mapped[str] = mapped_column(String(30))    # in-app / mock-email / mock-whatsapp
+    status: Mapped[str] = mapped_column(String(12))      # SENT / FAILED
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -174,11 +201,14 @@ class WebhookEvent(Base):
 class Alert(Base):
     __tablename__ = "alerts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    type: Mapped[str] = mapped_column(String(20))  # SLA_RISK/SLA_BREACH/RECURRING/DISPUTE
+    # SLA_RISK / SLA_BREACH / RECURRING / DISPUTE / ESCALATION / VERIFY_RESOLUTION / WORK_ORDER_FAILED
+    type: Mapped[str] = mapped_column(String(20))
     grievance_id: Mapped[str | None] = mapped_column(ForeignKey("grievances.id"), nullable=True)
     incident_id: Mapped[str | None] = mapped_column(ForeignKey("incidents.id"), nullable=True)
     risk: Mapped[float | None] = mapped_column(Float, nullable=True)
     message: Mapped[str] = mapped_column(Text)
+    key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)  # dedupe key
+    explanation: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -201,6 +231,15 @@ class AuditLog(Base):
     timestamp: Mapped[str] = mapped_column(String(32))  # ISO string so the hash is stable
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class DemoTamper(Base):
+    """Original text of an audit row edited by the Sakshi Ledger demo, so it can always be restored."""
+
+    __tablename__ = "demo_tamper"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    audit_id: Mapped[int] = mapped_column(Integer, unique=True)
+    original_summary: Mapped[str] = mapped_column(Text)
 
 
 class OfficerCorrection(Base):

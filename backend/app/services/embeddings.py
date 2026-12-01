@@ -13,6 +13,8 @@ import re
 import sys
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from typing import Protocol
 
@@ -24,6 +26,8 @@ from app.config import settings
 from app.db.models import HistoryCase
 
 BATCH = 90  # free tier counts every text: 100 texts/minute
+EMBED_USAGE = {"calls": 0, "texts": 0}  # for cost per grievance in eval/
+_embed_lock = threading.Lock()
 
 
 class Embedder(Protocol):
@@ -44,11 +48,18 @@ class GeminiEmbedder:
         from google.genai import types
 
         self._types = types
-        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        # SDK retries off: we retry ourselves, patiently for batch builds and briefly inside a citizen's request.
+        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(
+            timeout=int(timeout_s * 1000), retry_options=types.HttpRetryOptions(attempts=1)))
         self.model, self.dim = model, dim
         self.name = f"{model}-{dim}"
 
-    def embed(self, texts: list[str], max_wait_retries: int = 6) -> np.ndarray:
+    def embed(self, texts: list[str], patient: bool | None = None) -> np.ndarray:
+        """patient=True (default for batches: the one-off history build) waits out rate limits for minutes.
+        A single text is a live request: one short retry (<= 3 s), then fail fast so the pipeline's
+        fail-safe takes over instead of a citizen waiting minutes (seen when the free quota ran out)."""
+        patient = len(texts) > 1 if patient is None else patient
+        max_wait_retries, max_wait = (6, 65.0) if patient else (1, 3.0)
         out = []
         for i in range(0, len(texts), BATCH):
             for attempt in range(max_wait_retries + 1):
@@ -62,13 +73,36 @@ class GeminiEmbedder:
                     if "RESOURCE_EXHAUSTED" not in str(e) or attempt == max_wait_retries:
                         raise
                     m = re.search(r"retry in ([\d.]+)s", str(e))
-                    time.sleep(min(float(m.group(1)) + 1 if m else 30.0, 65.0))
+                    wait = min(float(m.group(1)) + 1 if m else 30.0, max_wait)
+                    if not patient and m and float(m.group(1)) > max_wait:
+                        raise  # quota will not come back within a request's patience
+                    time.sleep(wait)
             out.extend(e.values for e in resp.embeddings)
+            with _embed_lock:
+                EMBED_USAGE["texts"] += len(texts[i:i + BATCH])
+                EMBED_USAGE["calls"] += 1
         return _normalise(np.array(out, dtype=np.float32))
 
 
-@lru_cache(maxsize=1)
+_override: ContextVar["Embedder | None"] = ContextVar("embedder_override", default=None)
+
+
+@contextmanager
+def use_embedder(embedder: "Embedder"):
+    """Context-local embedder override (offline drill). The history index is cached per embedder."""
+    token = _override.set(embedder)
+    try:
+        yield embedder
+    finally:
+        _override.reset(token)
+
+
 def get_embedder() -> Embedder:
+    return _override.get() or _configured_embedder()
+
+
+@lru_cache(maxsize=1)
+def _configured_embedder() -> Embedder:
     if settings.embedding_provider == "fake":
         from app.services.fake_ai import FakeEmbedder
 
@@ -92,7 +126,7 @@ class HistoryIndex:
         return [{**self.rows[i], "similarity": round(float(scores[i]), 4)} for i in top]
 
 
-_index: HistoryIndex | None = None
+_indexes: dict[str, HistoryIndex] = {}  # one per embedder (vectors of different models never mix)
 _index_lock = threading.Lock()
 
 
@@ -129,17 +163,16 @@ def build_history_index(db: Session) -> HistoryIndex:
 
 
 def get_history_index(db: Session) -> HistoryIndex:
-    global _index
-    if _index is None:
+    name = get_embedder().name
+    if name not in _indexes:
         with _index_lock:
-            if _index is None:
-                _index = build_history_index(db)
-    return _index
+            if name not in _indexes:
+                _indexes[name] = build_history_index(db)
+    return _indexes[name]
 
 
 def reset_history_index() -> None:
-    global _index
-    _index = None
+    _indexes.clear()
 
 
 def _calibrate(db: Session) -> None:

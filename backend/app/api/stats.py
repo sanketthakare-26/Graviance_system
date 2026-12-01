@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.auth import require_officer
 from app.db.models import AuditLog, Category, Grievance, HistoryCase
 from app.db.session import get_db
 
-router = APIRouter(prefix="/api/stats", tags=["stats"])
+router = APIRouter(prefix="/api/stats", tags=["stats"], dependencies=[Depends(require_officer)])
 
 
 @router.get("/history")

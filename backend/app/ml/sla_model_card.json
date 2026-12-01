@@ -1,0 +1,94 @@
+{
+  "trained_at": "2026-12-01T15:42:28",
+  "data_snapshot": "2026-11-09",
+  "rows": 800,
+  "positives": 628,
+  "base_rate": 0.785,
+  "label_rule": "resolved: days_taken > sla_days; unresolved past SLA at snapshot: breached",
+  "features": [
+    "category_id",
+    "taluka",
+    "department_id",
+    "priority",
+    "sla_days",
+    "weekday",
+    "month",
+    "monsoon",
+    "open_load"
+  ],
+  "cv": {
+    "baseline": {
+      "auc": 0.598,
+      "auc_std": 0.053,
+      "brier": 0.168
+    },
+    "logistic": {
+      "auc": 0.625,
+      "auc_std": 0.041,
+      "brier": 0.169
+    },
+    "lightgbm": {
+      "auc": 0.596,
+      "auc_std": 0.038,
+      "brier": 0.18
+    }
+  },
+  "chosen": "logistic",
+  "thresholds_oof": [
+    {
+      "threshold": 0.5,
+      "flagged_share": 0.961,
+      "precision": 0.788,
+      "recall": 0.965
+    },
+    {
+      "threshold": 0.6,
+      "flagged_share": 0.904,
+      "precision": 0.791,
+      "recall": 0.911
+    },
+    {
+      "threshold": 0.7,
+      "flagged_share": 0.761,
+      "precision": 0.806,
+      "recall": 0.782
+    },
+    {
+      "threshold": 0.75,
+      "flagged_share": 0.649,
+      "precision": 0.823,
+      "recall": 0.68
+    },
+    {
+      "threshold": 0.8,
+      "flagged_share": 0.516,
+      "precision": 0.84,
+      "recall": 0.553
+    },
+    {
+      "threshold": 0.85,
+      "flagged_share": 0.378,
+      "precision": 0.854,
+      "recall": 0.411
+    },
+    {
+      "threshold": 0.9,
+      "flagged_share": 0.21,
+      "precision": 0.905,
+      "recall": 0.242
+    }
+  ],
+  "recommended_early_warning_threshold": 0.9,
+  "feature_importance_lightgbm_gain": {
+    "category_id": 0.233,
+    "taluka": 0.196,
+    "department_id": 0.06,
+    "priority": 0.02,
+    "sla_days": 0.054,
+    "weekday": 0.115,
+    "month": 0.131,
+    "monsoon": 0.01,
+    "open_load": 0.181
+  },
+  "note": "Synthetic data; judging uses new cases. Treat risk as a ranking signal, not a promise."
+}

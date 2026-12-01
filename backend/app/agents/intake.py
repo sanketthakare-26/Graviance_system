@@ -37,6 +37,8 @@ class IntakeDraft(BaseModel):
     follow_up_question: str | None = Field(description="ONE short question in the citizen's language, "
                                                        "only if something is missing; else null")
     extraction_confidence: float = Field(description="0-1, how sure you are about this draft")
+    sentiment: Literal["calm", "concerned", "frustrated", "distressed"] = Field(
+        default="concerned", description="The citizen's emotional tone, for the officer")
 
 
 SYSTEM = """You are the intake officer of a district grievance cell in Nanded, Maharashtra.

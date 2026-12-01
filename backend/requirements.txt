@@ -5,15 +5,17 @@ sqlalchemy>=2.0.30
 pydantic>=2.7
 pydantic-settings>=2.3
 httpx>=0.27
+python-multipart>=0.0.9  # file uploads (voice recordings)
 pytest>=8.2
 
 # Phase 2: agents
 google-genai>=1.0        # Gemini LLM + gemini-embedding-001
 langgraph>=0.2           # agent pipeline
 numpy>=1.26              # in-memory vector index
+langfuse>=3              # tracing (tested with 5.2)
 
-# Later phases - uncomment when that phase starts
-# langfuse>=2.50                 # tracing (needs LANGFUSE_* keys)
-# apscheduler>=3.10              # SLA watcher job (Phase 4)
-# lightgbm>=4.3                  # SLA breach model (Phase 4)
-# pandas>=2.2
+# Phase 4: SLA early warning
+apscheduler>=3.10,<4     # SLA watcher job every 5 min
+scikit-learn>=1.4        # logistic model + cross-validation
+lightgbm>=4.3            # compared in the model card
+pandas>=2.2

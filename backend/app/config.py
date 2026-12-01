@@ -54,17 +54,33 @@ class Settings(BaseSettings):
     dup_cosine_floor: float = 0.82
     dup_cosine_ceiling: float = 0.93
 
-    # SLA watcher (used from Phase 4)
-    sla_risk_threshold: float = 0.60
+    # SLA watcher (Phase 4)
+    # None = use the threshold recommended by the model card (>=90% precision, <=30% flagged).
+    sla_risk_threshold: float | None = None
     sla_elapsed_alert_ratio: float = 0.70
+    sla_watcher_enabled: bool = True
+    sla_watcher_interval_minutes: int = 5
+    recurrence_min_count: int = 3          # same category + locality this many times ...
+    recurrence_window_days: int = 30       # ... within this window -> RECURRING alert (C029)
+    demo_time_travel: bool = True          # allow POST /api/sla/run?as_of=... (demo / simulation only)
+    sla_model_dir: Path = BACKEND_DIR / "app" / "ml"   # sla_model.joblib + sla_model_card.json
+    demo_tamper_enabled: bool = True       # Sakshi Ledger demo may edit+restore an audit row; false in production
 
     # Dispute handling
     dispute_priority_boost: float = 1.20
+    dispute_window_days: int = 30          # a resolution can be disputed this long after it was resolved/closed
+    escalate_after_disputes: int = 2       # this many disputes on one case -> escalate to D020
+    escalation_department_id: str = "D020"  # District Grievance Coordination Cell
+
+    # Action agent
+    action_llm_drafts: bool = True         # LLM drafts work-order text (template fallback)
 
     # Salt for the masked citizen reference ("Citizen #A7F3C1"). Change it in production.
     citizen_ref_salt: str = "pratisaad-demo-salt"
 
     cors_origins: str = "http://localhost:3000"
+    # Public deployment: shared secret for officer/admin/demo endpoints (empty = open, for local dev/tests)
+    officer_access_token: str = ""
 
 
 settings = Settings()

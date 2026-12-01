@@ -1,0 +1,14 @@
+# Keep secrets, local state and other apps out of the backend image
+.git
+.github
+frontend
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/.env
+backend/*.db
+backend/app/ml/*.joblib
+backend/eval/results/*_offline_*.json

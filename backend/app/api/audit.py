@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.auth import require_officer
 from app.db.models import AuditLog
 from app.db.session import get_db
 from app.services.audit_chain import verify_chain
 
-router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
+router = APIRouter(prefix="/api/audit-logs", tags=["audit"], dependencies=[Depends(require_officer)])
 
 
 @router.get("")

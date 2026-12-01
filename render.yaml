@@ -1,0 +1,37 @@
+# Render Blueprint for the PRATISAAD backend (Dashboard -> New -> Blueprint -> pick this repo).
+# The frontend goes to Vercel (root directory: frontend, env NEXT_PUBLIC_API_URL=<this service's URL>).
+services:
+  - type: web
+    name: pratisaad-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free            # free = the disk is wiped on every restart/spin-down (the app re-seeds itself)
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GOOGLE_API_KEY            # Gemini key (use a billing-enabled key for demo day)
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_BASE_URL
+        value: https://cloud.langfuse.com
+      - key: LANGFUSE_PUBLIC_TRACES     # judges can open trace links without a Langfuse login
+        value: "true"
+      - key: CORS_ORIGINS              # your Vercel URL, e.g. https://pratisaad.vercel.app
+        sync: false
+      - key: OFFICER_ACCESS_TOKEN      # protects the officer dashboard + demo controls; share with judges
+        generateValue: true
+      - key: CITIZEN_REF_SALT
+        generateValue: true
+      - key: DEMO_TAMPER_ENABLED       # Sakshi Ledger demo edit/restore; set "false" outside demos
+        value: "true"
+      - key: DEMO_TIME_TRAVEL
+        value: "true"
+    # Keep data across restarts (paid plans only): uncomment and change plan to "starter".
+    # disk:
+    #   name: pratisaad-data
+    #   mountPath: /data
+    #   sizeGB: 1

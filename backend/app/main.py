@@ -1,12 +1,15 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import audit, catalog, grievances, history, incidents_alerts, intake, mock_webhooks, stats, workorders
+from app.api import (audit, catalog, grievances, history, incidents_alerts, intake, mock_webhooks, officer, showcase,
+                     sla, speech, stats, workorders)
 from app.config import settings
 from app.db.seed import is_seeded, seed_all
 from app.db.session import SessionLocal, init_db
+from app.services.tracing import flush as flush_traces
 
 
 @asynccontextmanager
@@ -16,7 +19,21 @@ async def lifespan(_app: FastAPI):
         with SessionLocal() as db:
             if not is_seeded(db):
                 seed_all(db)
+    scheduler = None
+    if settings.sla_watcher_enabled:
+        from apscheduler.schedulers.background import BackgroundScheduler
+
+        from app.jobs.sla_watcher import scheduled_job
+
+        scheduler = BackgroundScheduler(daemon=True)
+        scheduler.add_job(scheduled_job, "interval", minutes=settings.sla_watcher_interval_minutes,
+                          id="sla_watcher", max_instances=1, coalesce=True,
+                          next_run_time=datetime.now() + timedelta(seconds=20))
+        scheduler.start()
     yield
+    if scheduler:
+        scheduler.shutdown(wait=False)
+    flush_traces()  # send any buffered Langfuse spans before the server stops
 
 
 app = FastAPI(
@@ -32,7 +49,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (catalog, history, intake, grievances, workorders, mock_webhooks, audit, incidents_alerts, stats):
+for r in (catalog, history, speech, intake, grievances, officer, workorders, mock_webhooks, audit, incidents_alerts,
+          sla, stats, showcase):
     app.include_router(r.router)
 
 

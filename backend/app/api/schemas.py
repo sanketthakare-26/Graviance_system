@@ -29,7 +29,7 @@ class ActorIn(BaseModel):
 class GrievanceCreate(BaseModel):
     raw_text: str = Field(min_length=3, max_length=5000)
     language: Literal["mr", "hi", "en", "auto"] = "auto"
-    channel: Literal["web", "voice", "whatsapp", "ivr", "simulator"] = "web"
+    channel: Literal["web", "voice", "whatsapp", "ivr", "simulator", "redteam"] = "web"
     contact: str | None = Field(default=None, max_length=120)
     taluka: str | None = None
     locality: str | None = None

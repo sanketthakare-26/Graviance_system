@@ -3,12 +3,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Alert, Grievance, Incident
+from app.api.auth import require_officer
+from app.db.models import Alert, Category, Grievance, Incident
 from app.db.session import get_db
 from app.services.audit_chain import append_audit
+from app.services.privacy import is_protected
 from app.utils import iso
 
-router = APIRouter(prefix="/api", tags=["incidents & alerts"])
+router = APIRouter(prefix="/api", tags=["incidents & alerts"], dependencies=[Depends(require_officer)])
 
 
 @router.get("/incidents")
@@ -26,9 +28,15 @@ def get_incident(incident_id: str, db: Session = Depends(get_db)):
     i = db.get(Incident, incident_id)
     if not i:
         raise HTTPException(404, f"Incident {incident_id} not found")
-    members = db.scalars(select(Grievance.id).where(Grievance.incident_id == incident_id)).all()
-    return {"id": i.id, "category_id": i.category_id, "taluka": i.taluka, "locality": i.locality,
-            "status": i.status, "confirmed_by_officer": i.confirmed_by_officer, "members": members}
+    rows = db.scalars(select(Grievance).where(Grievance.incident_id == incident_id).order_by(Grievance.created_at)).all()
+    cat = db.get(Category, i.category_id)
+    masked = bool(cat and cat.identity_hiding) or any(is_protected(g, cat) for g in rows)
+    return {"id": i.id, "category_id": i.category_id, "subcategory": cat.subcategory if cat else None,
+            "taluka": i.taluka, "locality": None if masked else i.locality,
+            "status": i.status, "confirmed_by_officer": i.confirmed_by_officer, "members": [g.id for g in rows],
+            "member_details": [{"id": g.id, "status": g.status, "created_at": iso(g.created_at),
+                                "summary": None if is_protected(g, cat) else (g.description or g.raw_text)[:160],
+                                "citizen_ref": g.citizen_ref} for g in rows]}
 
 
 class OfficerIn(BaseModel):
@@ -77,7 +85,8 @@ def list_alerts(acknowledged: bool | None = None, type: str | None = None,
     if type:
         q = q.where(Alert.type == type)
     return [{"id": a.id, "type": a.type, "grievance_id": a.grievance_id, "incident_id": a.incident_id,
-             "risk": a.risk, "message": a.message, "acknowledged": a.acknowledged, "created_at": iso(a.created_at)}
+             "risk": a.risk, "message": a.message, "explanation": a.explanation, "acknowledged": a.acknowledged,
+             "created_at": iso(a.created_at)}
             for a in db.scalars(q.limit(limit))]
 
 

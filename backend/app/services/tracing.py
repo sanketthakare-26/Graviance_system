@@ -100,6 +100,14 @@ def observe(name: str, *, as_type: str = "span", trace_id: str | None = None, in
     except Exception:
         yield _Obs()
         return
+    if settings.langfuse_public_traces:
+        # EVERY span must carry it: with propagate_attributes, each child span re-sends trace attributes
+        # and the last one wins. Marking only the root made traces public for a few seconds and then
+        # private again (verified anonymously against Langfuse Cloud, 2026-12-01).
+        try:
+            obs.set_trace_as_public()
+        except Exception:
+            pass
     exc_info = (None, None, None)
     try:
         yield _Obs(obs)
@@ -130,12 +138,7 @@ def trace_root(name: str, *, trace_id: str, session_id: str | None = None, tags:
         attrs = None
     try:
         with observe(name, as_type=as_type, trace_id=trace_id, input=input, metadata=metadata) as obs:
-            if settings.langfuse_public_traces and obs._obs is not None:
-                try:
-                    obs._obs.set_trace_as_public()
-                except Exception:
-                    pass
-            yield obs
+            yield obs  # observe() marks every span public when LANGFUSE_PUBLIC_TRACES is on
     finally:
         if attrs is not None:
             try:

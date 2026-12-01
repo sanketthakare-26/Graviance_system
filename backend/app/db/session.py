@@ -40,6 +40,9 @@ def init_db() -> None:
 
     Base.metadata.create_all(engine)
     _add_missing_columns()
+    from app.db.views import create_views
+
+    create_views(engine)
 
 
 def _add_missing_columns() -> None:

@@ -42,7 +42,8 @@ def test_routine_case_auto_routes_with_why_card(client):
     res = _submit(client, d)
     g = res["grievance"]
     assert g["category_id"] == "C006" and g["gate"]["decision"] == "AUTO_ROUTE"
-    assert g["status"] == "ASSIGNED" and g["assigned_dept"] == "D003"
+    # Phase 3: the Action agent assigns AND issues a work order, so the case is already in progress.
+    assert g["status"] == "IN_PROGRESS" and g["assigned_dept"] == "D003"
     why = res["why"]
     assert why["confidence"]["formula"].startswith("0.6") and len(why["evidence"]["similar_cases"]) == 3
     agents = [s["agent"] for s in why["agent_path"]]
@@ -75,6 +76,25 @@ def test_disguised_sensitive_case_caught_even_if_classifier_is_wrong(client, mon
     g = _submit(client, d)["grievance"]
     assert g["gate"]["decision"] == "HUMAN_REVIEW"
     assert g["gate"]["rule"] in ("R1_SENSITIVE", "R1B_SENSITIVE_SIGNAL")
+
+
+def test_sensitive_signal_protects_identity_even_with_an_ordinary_category(client, monkeypatch):
+    """Found by the offline eval: R1B cases were held for a human but not masked. Now they are."""
+    real = classifier_mod.classify
+
+    def wrong(llm, db, **kw):
+        class Wrong:
+            def generate(self, **_):
+                return LLMResult(Classification(category_id="C001", score=0.95, alternates=[], rationale="x"), "m", 1)
+        return real(Wrong(), db, **kw)
+
+    monkeypatch.setattr("app.agents.graph.classify", wrong)
+    d = _draft(client, "The road near the school in Itwara, Nanded is where a man walks behind her every day")
+    g = _submit(client, d, contact="9123400000")["grievance"]
+    assert g["category_id"] == "C001" and g["gate"]["rule"] == "R1B_SENSITIVE_SIGNAL"
+    assert g["sensitive_signal"] is True and g["identity_masked"] is True and g["locality"] is None
+    notes = client.get(f"/api/grievances/{g['id']}/notifications").json()
+    assert {n["event"] for n in notes} == {"registered_sensitive"}  # neutral wording, no details
 
 
 def test_prompt_injection_goes_to_human(client):

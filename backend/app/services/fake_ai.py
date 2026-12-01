@@ -21,9 +21,11 @@ KEYWORDS: list[tuple[str, list[str]]] = [
     ("C026", ["threat", "धमकी", "weapon"]),
     ("C008", ["drain", "गटार", "नाली", "sewage"]),
     ("C006", ["garbage", "कचरा", "waste"]),
+    ("C027", ["flood", "पूर", "बाढ़", "water entered", "पाणी घरात", "घरों में पानी"]),
     ("C001", ["pothole", "खड्डा", "गड्ढा", "road"]),
     ("C009", ["streetlight", "street light", "स्ट्रीट लाइट", "दिवा"]),
     ("C003", ["pipeline", "leak", "पाइप"]),
+    ("C004", ["water supply", "no water", "पाणी येत नाही", "पानी नहीं आ"]),
 ]
 MARATHI_MARKERS = ("आहे", "नाही", "आमच्या", "आमच्या", "झाला", "करा", "तक्रार")
 LOCALITIES = ["Vazirabad", "Itwara", "CIDCO", "Shivaji Nagar", "Taroda", "Kinwat Town", "Loha Town", "Islapur"]
@@ -64,8 +66,10 @@ def fake_category(text: str) -> tuple[str, float]:
 
 class FakeLLM:
     calls = 0
+    model_name = "fake-llm"
 
-    def generate(self, *, system: str, prompt: str, schema: type[BaseModel], task: str) -> LLMResult:
+    def generate(self, *, system: str, prompt: str, schema: type[BaseModel], task: str,
+                 media: tuple[bytes, str] | None = None) -> LLMResult:
         FakeLLM.calls += 1
         start = time.perf_counter()
         body = re.sub(r"<[^>]+>", " ", prompt)
@@ -81,13 +85,56 @@ class FakeLLM:
                 missing_fields=[] if taluka else ["location"],
                 follow_up_question=None if taluka or sens else "Which taluka and village is this in?",
                 extraction_confidence=0.9 if taluka else 0.6,
+                sentiment="distressed" if sens else "concerned",
             )
         elif schema.__name__ == "Classification":
             cid, score = fake_category(body)
             data = schema(category_id=cid, score=score, alternates=[], rationale=f"keyword rule -> {cid}")
+        elif schema.__name__ == "Transcript":
+            # Offline stand-in: tests pass the "spoken" text as UTF-8 bytes.
+            spoken = media[0].decode("utf-8", "ignore") if media else ""
+            data = schema(text=spoken or "unclear audio", language=_lang(spoken) if spoken else "en", confidence=0.9)
+        elif schema.__name__ == "ReplyDraft":
+            data = schema(reply="Your complaint is being handled by the department. We will update you soon.",
+                          english_gloss="Your complaint is being handled by the department. We will update you soon.")
+        elif schema.__name__ == "AskPlan":
+            q = body.lower()
+            if "previous sql failed" in q:  # repair attempt
+                sql = "SELECT COUNT(*) AS cases FROM v_history"
+            elif "broken" in q:
+                sql = "SELEC nonsense"
+            elif "raw table" in q:
+                sql = "SELECT * FROM grievances"
+            elif "sneaky" in q:
+                sql = "WITH v_grievances AS (SELECT * FROM grievances) SELECT contact FROM v_grievances"
+            elif "delete" in q:
+                sql = "DELETE FROM grievances"
+            else:
+                sql = ("SELECT department_name, ROUND(AVG(breached_sla), 3) AS breach_rate FROM v_history "
+                       "GROUP BY department_name ORDER BY breach_rate DESC LIMIT 50")
+            data = schema(sql=sql, chart="bar", x="department_name", y="breach_rate",
+                          explanation="Breach rate per department from the history.")
+        elif schema.__name__ == "WorkOrderDraft":
+            data = schema(title="Fix reported issue", instructions=f"Inspect and fix: {body.strip()[:200]}",
+                          estimated_days=99, checklist=["Inspect site", "Fix issue", "Photo", "Confirm", "Extra"])
+        elif schema.__name__ == "DisputeAnalysis":
+            low = body.lower()
+            dtype = "recurred" if any(w in low for w in ("again", "back")) else "not_fixed"
+            data = schema(dispute_type=dtype, summary_en=f"Citizen says: {body.strip()[-160:]}",
+                          urgency="high" if "danger" in low or "urgent" in low else "medium", safety_concern=False)
         else:
             raise ValueError(f"FakeLLM has no rule for {schema.__name__}")
-        return LLMResult(data, "fake-llm", int((time.perf_counter() - start) * 1000))
+        from app.services.llm import record_usage
+
+        record_usage(self.model_name, 0, 0)
+        return LLMResult(data, self.model_name, int((time.perf_counter() - start) * 1000))
+
+
+class OfflineRulesLLM(FakeLLM):
+    """The same keyword rules, used on purpose for the quota-free Monsoon Drill / Kavach offline mode.
+    Labelled honestly in the audit log and traces; real accuracy is measured with Gemini in eval/."""
+
+    model_name = "offline-rules-v1"
 
 
 STOP = {"the", "a", "an", "is", "are", "has", "have", "not", "been", "for", "in", "on", "of", "and", "to", "near",

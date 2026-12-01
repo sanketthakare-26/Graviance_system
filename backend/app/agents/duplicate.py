@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db.models import Category, Grievance, Incident
 from app.services.lifecycle import OPEN_STATUSES
+from app.services.privacy import is_protected
 from app.utils import utcnow
 
 
@@ -40,7 +41,10 @@ def find_duplicates(db: Session, g: Grievance, vec: np.ndarray) -> list[dict]:
                                 Grievance.status.in_(OPEN_STATUSES), Grievance.embedding.is_not(None))
     out = []
     for c in db.scalars(q):
-        cos = float(np.dot(vec, np.asarray(c.embedding, dtype=np.float32)))
+        other = np.asarray(c.embedding, dtype=np.float32)
+        if other.shape != vec.shape:  # embedded by a different model (e.g. offline drill): not comparable
+            continue
+        cos = float(np.dot(vec, other))
         meaning = meaning_score(cos)
         same_loc = bool(g.locality and c.locality and g.locality.lower() == c.locality.lower())
         loc = 0.25 if same_loc else 0.15
@@ -66,7 +70,7 @@ def _recount(db: Session, inc: Incident) -> None:
 def link_or_suggest(db: Session, g: Grievance, cat: Category, candidates: list[dict]) -> dict:
     likely = [c for c in candidates if c["score"] >= settings.dup_likely_threshold]
     suggest = [c for c in candidates if settings.dup_suggest_threshold <= c["score"] < settings.dup_likely_threshold]
-    if likely and cat.identity_hiding:  # never auto-group sensitive cases
+    if likely and is_protected(g, cat):  # never auto-group sensitive cases
         suggest, likely = likely + suggest, []
     g.duplicate_suggestions = suggest[:5] or None
     if not likely:

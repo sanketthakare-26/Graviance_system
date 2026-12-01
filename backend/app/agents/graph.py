@@ -1,7 +1,7 @@
 """The agent pipeline, wired with LangGraph. Runs after the citizen confirms the intake draft.
 
-    memory -> classifier -> duplicate -> policy_gate -> (AUTO) auto_route  -> END
-                                                    -> (HUMAN) human_queue -> END
+    memory -> classifier -> duplicate -> policy_gate -> (AUTO) auto_route  -> END   (Action agent: assign,
+                                                    -> (HUMAN) human_queue -> END    work order, webhook, notify)
 
 Why memory runs first: the classifier's confidence needs the nearest-neighbour vote.
 The LLM itself never sees those neighbours, so the two signals stay independent.
@@ -17,18 +17,21 @@ import numpy as np
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.orm import Session
 
+from app.agents import action as action_agent
 from app.agents import duplicate as dup_agent
 from app.agents.classifier import classify
 from app.agents.memory import evidence_summary, recall
 from app.agents.policy_gate import GATE_VERSION, policy_gate
 from app.config import settings
-from app.db.models import Category, Department, Grievance
+from app.db.models import Category, Grievance
 from app.services.audit_chain import append_audit
 from app.services.embeddings import embed_one, get_embedder
 from app.services.events import emit
 from app.services.grievance_service import apply_category
 from app.services.lifecycle import change_status
 from app.services.llm import LLM, LLMError
+from app.services.tracing import flush as flush_traces
+from app.services.tracing import observe, trace_root
 
 
 class PipelineState(TypedDict, total=False):
@@ -48,13 +51,18 @@ SIMILAR_FIELDS = ("grievance_id", "complaint_text", "category_id", "taluka", "lo
                   "resolution_text", "days_taken", "sla_days", "breached_sla", "similarity")
 
 
-def _node(name: str):
-    """Decorator: timing, events and agent_path bookkeeping around a node function."""
+TRACE_OUTPUT_KEYS = ("similar_cases", "classification", "duplicate", "gate", "route", "errors")
+
+
+def _node(name: str, as_type: str = "span"):
+    """Decorator: Langfuse observation, timing, live events and agent_path around a node."""
     def wrap(fn):
         def run(state: PipelineState) -> dict:
             emit("agent_start", agent=name, grievance_id=state["grievance_id"], trace_id=state["trace_id"])
             t = time.perf_counter()
-            out = fn(state) or {}
+            with observe(name, as_type=as_type, input={"grievance_id": state["grievance_id"]}) as obs:
+                out = fn(state) or {}
+                obs.update(output={k: v for k, v in out.items() if k in TRACE_OUTPUT_KEYS})
             ms = int((time.perf_counter() - t) * 1000)
             out["agent_path"] = state.get("agent_path", []) + [{"agent": name, "ms": ms}]
             emit("agent_end", agent=name, grievance_id=state["grievance_id"], trace_id=state["trace_id"], ms=ms,
@@ -68,12 +76,14 @@ def build_graph(db: Session, llm: LLM):
     def g_of(state) -> Grievance:
         return db.get(Grievance, state["grievance_id"])
 
-    @_node("Memory")
+    @_node("Memory", "retriever")
     def memory(state: PipelineState) -> dict:
         g, intake = g_of(state), state["intake"]
         text = intake.get("description_en") or g.description or g.raw_text
         try:
-            vec = embed_one(text)
+            with observe("embed", as_type="embedding", model=get_embedder().name, input=text) as emb:
+                vec = embed_one(text)
+                emb.update(output={"dims": int(vec.shape[0])})
         except Exception as e:
             append_audit(db, actor="AI_SYSTEM", agent="MemoryAgent", model=get_embedder().name, confidence=0.0,
                          tool="recall_similar", record_id=g.id, outcome="ERROR", trace_id=g.trace_id,
@@ -87,7 +97,7 @@ def build_graph(db: Session, llm: LLM):
                      + ", ".join(f'{c["grievance_id"]}({c["category_id"]},{c["similarity"]:.2f})' for c in cases))
         return {"similar_cases": cases}
 
-    @_node("Classifier")
+    @_node("Classifier", "agent")
     def classifier(state: PipelineState) -> dict:
         g, intake = g_of(state), state["intake"]
         try:
@@ -109,7 +119,7 @@ def build_graph(db: Session, llm: LLM):
                               f"{result.get('rationale') or result.get('error', '')}")[:500])
         return {"classification": result}
 
-    @_node("Duplicate")
+    @_node("Duplicate", "tool")
     def duplicate(state: PipelineState) -> dict:
         g = g_of(state)
         cat = db.get(Category, g.category_id) if g.category_id else None
@@ -128,7 +138,7 @@ def build_graph(db: Session, llm: LLM):
                               f"score={best.get('score', 0):.2f}, candidates={len(cands)}"))
         return {"duplicate": {**res, "candidates": cands[:5]}}
 
-    @_node("PolicyGate")
+    @_node("PolicyGate", "guardrail")
     def gate(state: PipelineState) -> dict:
         g, intake = g_of(state), state["intake"]
         cat = db.get(Category, g.category_id) if g.category_id else None
@@ -146,6 +156,8 @@ def build_graph(db: Session, llm: LLM):
             susp.append("intake flagged instruction attempt")
         if intake.get("injection_terms"):
             susp.append("matched: " + "; ".join(intake["injection_terms"]))
+        if sens:
+            g.sensitive_signal = True
         d = policy_gate(cat, g.confidence, sensitive_signal="; ".join(sens) or None,
                         suspicious_input="; ".join(susp) or None)
         g.gate_decision, g.gate_rule, g.gate_reason = d.decision, d.rule, d.reason
@@ -156,25 +168,13 @@ def build_graph(db: Session, llm: LLM):
                      summary=f"Gate decision {d.decision}; priority {g.priority_score}")
         return {"gate": {"decision": d.decision, "rule": d.rule, "reason": d.reason}}
 
-    @_node("ActionAgent")
+    @_node("ActionAgent", "agent")
     def auto_route(state: PipelineState) -> dict:
-        g = g_of(state)
-        cat = db.get(Category, g.category_id)
-        dept = db.get(Department, cat.responsible_department_id)
-        g.assigned_dept, g.assignee = dept.department_id, cat.default_assignee
-        change_status(db, g, "ASSIGNED", "AI_SYSTEM", note=f"Auto-routed to {dept.department_id}")
-        append_audit(db, actor="AI_SYSTEM", agent="ActionAgent", model=GATE_VERSION, confidence=g.confidence,
-                     tool="assign_department", record_id=g.id, trace_id=g.trace_id,
-                     policy_rule=f"{g.gate_rule}: {g.gate_reason}",
-                     summary=f"Routed to {dept.department_id} {dept.department_name} ({cat.default_assignee})")
-        return {"route": {"path": "AUTO", "department_id": dept.department_id}}
+        return {"route": action_agent.run_auto(db, llm, g_of(state), state.get("similar_cases", []))}
 
-    @_node("HumanQueue")
+    @_node("HumanQueue", "tool")
     def human_queue(state: PipelineState) -> dict:
-        g = g_of(state)
-        cat = db.get(Category, g.category_id) if g.category_id else None
-        dept_id = cat.responsible_department_id if cat else "D020"  # unclassified -> coordination cell
-        return {"route": {"path": "HUMAN", "suggested_department_id": dept_id}}
+        return {"route": action_agent.run_human(db, g_of(state))}
 
     sg = StateGraph(PipelineState)
     for name, fn in (("memory", memory), ("classifier", classifier), ("duplicate", duplicate),
@@ -193,10 +193,21 @@ def build_graph(db: Session, llm: LLM):
 
 def run_pipeline(db: Session, llm: LLM, grievance_id: str, intake: dict[str, Any]) -> dict:
     g = db.get(Grievance, grievance_id)
+    if intake.get("sensitive_hint") or intake.get("sensitive_terms"):
+        g.sensitive_signal = True  # protect identity from the first agent on (privacy.is_protected)
+        db.commit()
     state: PipelineState = {"grievance_id": grievance_id, "trace_id": g.trace_id, "intake": intake,
                             "agent_path": [], "errors": []}
     try:
-        final = build_graph(db, llm).invoke(state)
+        with trace_root("AgentPipeline", trace_id=g.trace_id, session_id=grievance_id,
+                        tags=[f"lang:{g.language}", f"channel:{g.channel}"],
+                        input={"grievance_id": grievance_id, "description_en": intake.get("description_en"),
+                               "taluka": g.taluka}) as root:
+            final = build_graph(db, llm).invoke(state)
+            fg = db.get(Grievance, grievance_id)
+            root.update(output={"category_id": fg.category_id, "confidence": fg.confidence,
+                                "gate": fg.gate_decision, "rule": fg.gate_rule, "status": fg.status,
+                                "incident_id": fg.incident_id})
     except Exception as e:  # fail safe: never lose a complaint, never auto-route on error
         db.rollback()
         g = db.get(Grievance, grievance_id)
@@ -223,5 +234,7 @@ def run_pipeline(db: Session, llm: LLM, grievance_id: str, intake: dict[str, Any
                    "embedding": get_embedder().name, "gate": GATE_VERSION},
     }
     db.commit()
-    emit("pipeline_done", grievance_id=grievance_id, trace_id=g.trace_id, gate=g.gate_decision)
+    emit("pipeline_done", grievance_id=grievance_id, trace_id=g.trace_id, gate=g.gate_decision, rule=g.gate_rule,
+         category_id=g.category_id, confidence=g.confidence, incident_id=g.incident_id, taluka=g.taluka)
+    flush_traces()
     return final
