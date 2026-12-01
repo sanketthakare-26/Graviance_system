@@ -14,8 +14,9 @@ if (-not (Test-Path "$root\frontend\node_modules")) {
 
 Start-Process powershell -ArgumentList "-NoExit", "-Command",
     "Set-Location '$root\backend'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000"
-Start-Process powershell -ArgumentList "-NoExit", "-Command",
-    "Set-Location '$root\frontend'; npm run dev"
+# npm.cmd, not npm: the new window may block npm.ps1 under the default execution policy
+Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command",
+    "Set-Location '$root\frontend'; npm.cmd run dev"
 
 Write-Host "Backend : http://localhost:8000/docs"
 Write-Host "Citizen : http://localhost:3000/citizen"
