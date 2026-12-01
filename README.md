@@ -845,3 +845,5 @@ Never commit `.env`. It is already in `.gitignore`.
 ## 21. Dataset disclaimer
 
 The files in `backend/data/` are the **synthetic** HackFusion 4.0 dataset pack (see `backend/data/README_dataset_notes.txt`). They are not official government records. Department names, talukas, SLAs, contacts and webhook IDs are illustrative placeholders. **Do not contact the placeholder emails or webhook IDs.** The map coordinates in `services/geo.py` are approximate taluka centres, used for display only.
+#   G r a v i a n c e _ s y s t e m  
+ 
