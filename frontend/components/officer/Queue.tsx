@@ -124,7 +124,7 @@ export function Queue() {
                   <PriorityBar score={g.priority_score} />
                 </td>
                 <td className="max-w-md px-3 py-2.5">
-                  <Link href={`/officer/grievances/${g.id}`} className="font-mono text-xs font-semibold text-brand-700 underline-offset-2 hover:underline">
+                  <Link href={`/officer/grievances/${g.id}`} className="font-mono text-xs font-semibold text-brand-ink underline-offset-2 hover:underline">
                     {g.id}
                   </Link>
                   {g.incident_id && <span className="ml-2"><Pill tone="brand">{g.incident_id}</Pill></span>}

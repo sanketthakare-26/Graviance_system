@@ -123,8 +123,8 @@ export function MissionControl() {
         <Pill tone={connected ? "brand" : "neutral"}>{connected ? "● live" : "○ connecting…"}</Pill>
         <span className="text-sm text-muted">{rate} complaints in the last minute</span>
         <span className="ml-auto text-xs text-muted">
-          File a complaint in <Link className="text-brand-700 underline" href="/citizen">/citizen</Link> or start the{" "}
-          <Link className="text-brand-700 underline" href="/officer/drill">Monsoon Drill</Link> to watch the agents work.
+          File a complaint in <Link className="text-brand-ink underline" href="/citizen">/citizen</Link> or start the{" "}
+          <Link className="text-brand-ink underline" href="/officer/drill">Monsoon Drill</Link> to watch the agents work.
         </span>
       </div>
 
@@ -170,16 +170,16 @@ export function MissionControl() {
             {feed.map((e) => (
               <li key={e.seq} className="flex flex-wrap items-center gap-3 py-2">
                 {e.kind === "drill" ? (
-                  <span className="text-brand-800">🌧 {e.text}</span>
+                  <span className="text-brand-ink">🌧 {e.text}</span>
                 ) : (
                   <>
-                    <Link href={`/officer/grievances/${e.grievance_id}`} className="font-mono text-xs font-semibold text-brand-700 hover:underline">{e.grievance_id}</Link>
+                    <Link href={`/officer/grievances/${e.grievance_id}`} className="font-mono text-xs font-semibold text-brand-ink hover:underline">{e.grievance_id}</Link>
                     <span className="text-ink">{e.category_id ?? "unclassified"}</span>
                     <span className="tabular-nums text-muted">{e.confidence?.toFixed(2)}</span>
                     <Pill tone={e.gate === "AUTO_ROUTE" ? "brand" : "safe"}>{e.gate === "AUTO_ROUTE" ? "AUTO" : "HUMAN"} · {e.rule}</Pill>
                     {e.incident_id && <Pill>{e.incident_id}</Pill>}
                     <span className="text-xs text-muted">{e.taluka}</span>
-                    {e.trace_url && <a className="ml-auto text-xs font-semibold text-brand-700 hover:underline" href={e.trace_url} target="_blank" rel="noreferrer">trace ↗</a>}
+                    {e.trace_url && <a className="ml-auto text-xs font-semibold text-brand-ink hover:underline" href={e.trace_url} target="_blank" rel="noreferrer">trace ↗</a>}
                   </>
                 )}
               </li>

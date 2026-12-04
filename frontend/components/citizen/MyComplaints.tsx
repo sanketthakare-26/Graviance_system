@@ -40,7 +40,7 @@ export function MyComplaints({ lang, onClose, onPick }: { lang: Lang; onClose: (
                 <button type="button" onClick={() => onPick(r.id)}
                         className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-line bg-white px-4 py-3 text-left hover:bg-brand-50">
                   <span className="font-mono font-semibold">{r.id}</span>
-                  <span className="text-sm text-brand-800">{"error" in r ? "—" : r.status_label}</span>
+                  <span className="text-sm text-brand-ink">{"error" in r ? "—" : r.status_label}</span>
                 </button>
               </li>
             ))}

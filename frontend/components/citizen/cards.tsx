@@ -8,7 +8,7 @@ import { speak } from "@/lib/speak";
 
 const card = "rounded-2xl border border-line bg-white p-4 shadow-sm";
 const btn = "min-h-12 rounded-xl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50";
-const btnPrimary = `${btn} bg-brand-700 text-white hover:bg-brand-800`;
+const btnPrimary = `${btn} bg-brand-700 text-ink hover:bg-brand-hover`;
 const btnGhost = `${btn} border border-line bg-white text-ink hover:bg-brand-50`;
 const field = "w-full rounded-xl border border-line bg-white px-3 py-2.5 text-ink";
 
@@ -61,7 +61,7 @@ export function DraftCard({
 
   return (
     <div className={`${card} animate-rise`} aria-label={data.confirmation_card.title}>
-      <p className="font-semibold text-brand-800">{data.confirmation_card.title}</p>
+      <p className="font-semibold text-brand-ink">{data.confirmation_card.title}</p>
       <p className="mt-0.5 text-sm text-muted">{t("aiNote", lang)}</p>
 
       {!editing ? (
@@ -113,7 +113,7 @@ export function DraftCard({
                   key={u}
                   aria-pressed={draft.urgency === u}
                   onClick={() => setDraft({ ...draft, urgency: u })}
-                  className={`${btn} min-h-11 border ${draft.urgency === u ? "border-brand-700 bg-brand-50 text-brand-800" : "border-line bg-white"}`}
+                  className={`${btn} min-h-11 border ${draft.urgency === u ? "border-brand-700 bg-brand-50 text-brand-ink" : "border-line bg-white"}`}
                 >
                   {urgencyLabel[u]}
                 </button>
@@ -226,7 +226,7 @@ export function KnownIssueCard({ known, lang, onFileAnyway }: { known: KnownIssu
 export function RegisteredCard({ res, lang, onTrack }: { res: SubmitResponse; lang: Lang; onTrack: (id: string) => void }) {
   return (
     <div className={`${card} animate-rise border-brand-100`}>
-      <p className="text-sm font-medium text-brand-700">✅ {t("registeredTitle", lang)}</p>
+      <p className="text-sm font-medium text-brand-ink">✅ {t("registeredTitle", lang)}</p>
       <p className="mt-1 font-mono text-2xl font-bold tracking-wide text-ink">{res.grievance.id}</p>
       <p className="mt-2">{res.message}</p>
       <p className="mt-1 text-sm text-muted">
@@ -265,7 +265,7 @@ export function TrackCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-sm text-muted">{data.id}</p>
-          <p className="text-lg font-semibold text-brand-800">{data.status_label}</p>
+          <p className="text-lg font-semibold text-brand-ink">{data.status_label}</p>
           <p className="text-sm text-muted">
             {t("expectedBy", lang)}: {fmtDate(data.due_at, lang)}
           </p>
@@ -276,7 +276,7 @@ export function TrackCard({
       <ol className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label={t("status", lang)}>
         {data.timeline.map((s, i) => (
           <li key={`${s.status}-${i}`} className="flex items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 ${i === data.timeline.length - 1 ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"}`}>
+            <span className={`rounded-full px-2 py-0.5 ${i === data.timeline.length - 1 ? "bg-brand-700 text-ink" : "bg-brand-50 text-brand-ink"}`}>
               {s.label}
             </span>
             {i < data.timeline.length - 1 && <span aria-hidden className="text-muted">→</span>}

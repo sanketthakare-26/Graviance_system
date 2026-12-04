@@ -27,7 +27,7 @@ export function OfficerNav() {
           href={t.href}
           aria-current={active(t.href) ? "page" : undefined}
           className={`whitespace-nowrap rounded-t-xl px-4 py-2.5 text-sm font-semibold ${
-            active(t.href) ? "bg-paper text-brand-800" : "text-brand-100 hover:bg-white/10"
+            active(t.href) ? "bg-paper text-brand-ink" : "text-ink hover:bg-brand-hover"
           }`}
         >
           {t.label}

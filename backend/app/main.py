@@ -44,7 +44,8 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    # browsers send the Origin without a trailing slash, so "https://x.vercel.app/" in the setting would never match
+    allow_origins=[o.strip().rstrip("/") for o in settings.cors_origins.split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -56,4 +57,6 @@ for r in (catalog, history, speech, intake, grievances, officer, workorders, moc
 
 @app.get("/api/health", tags=["meta"])
 def health():
-    return {"status": "ok", "app": settings.app_name}
+    from app.services.llm import ai_mode
+
+    return {"status": "ok", "app": settings.app_name, "ai": ai_mode()}

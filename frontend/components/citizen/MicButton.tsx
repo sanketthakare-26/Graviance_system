@@ -63,7 +63,7 @@ export function MicButton({
       disabled={disabled || state === "transcribing"}
       onClick={() => (state === "recording" ? void stop() : void start())}
       className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl transition disabled:opacity-50 ${
-        state === "recording" ? "animate-pulse-ring bg-saffron-600 text-white" : "bg-brand-700 text-white hover:bg-brand-800"
+        state === "recording" ? "animate-pulse-ring bg-saffron-600 text-white" : "bg-brand-700 text-ink hover:bg-brand-hover"
       }`}
     >
       {state === "transcribing" ? "…" : state === "recording" ? "■" : "🎤"}

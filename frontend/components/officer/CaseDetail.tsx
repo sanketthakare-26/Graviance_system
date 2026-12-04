@@ -52,7 +52,7 @@ export function CaseDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/officer" className="text-sm font-semibold text-brand-700 hover:underline">← Queue</Link>
+        <Link href="/officer" className="text-sm font-semibold text-brand-ink hover:underline">← Queue</Link>
         <h1 className="font-mono text-2xl font-bold text-ink">{g.id}</h1>
         <Pill tone="brand">{g.status}</Pill>
         <GateBadge decision={g.gate.decision} rule={g.gate.rule} />
@@ -150,7 +150,7 @@ function Why({ why }: { why: WhyCard }) {
     <Card
       title="Why? (AI reasoning)"
       right={why.trace_url ? (
-        <a href={why.trace_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-700 hover:underline">
+        <a href={why.trace_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-ink hover:underline">
           Open Langfuse trace ↗
         </a>
       ) : undefined}
@@ -341,7 +341,7 @@ function Actions({ g, cats, deps, onDone }: { g: Grievance; cats: Category[]; de
           {!RESOLVABLE.has(g.status) && <p className="mt-1 text-xs text-muted">Assign the case first (status {g.status}).</p>}
         </div>
       </div>
-      {msg && <p role="status" className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">✓ {msg}</p>}
+      {msg && <p role="status" className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-ink">✓ {msg}</p>}
       <ErrorNote error={error} />
     </Card>
   );
@@ -403,7 +403,7 @@ function Copilot({ g, onSent }: { g: Grievance; onSent: () => Promise<void> }) {
         </button>
         <p className="text-xs text-muted">{g.sensitive ? "Sensitive case: in-app only." : "In-app + WhatsApp/email if the citizen gave a contact."}</p>
       </div>
-      {result && <p role="status" className="mt-2 text-sm text-brand-800">✓ {result}</p>}
+      {result && <p role="status" className="mt-2 text-sm text-brand-ink">✓ {result}</p>}
       <ErrorNote error={error} />
     </Card>
   );

@@ -146,15 +146,15 @@ export function ChatApp() {
   return (
     <div className="mx-auto flex h-dvh w-full max-w-2xl flex-col bg-paper">
       {/* Header */}
-      <header className="flex items-center gap-2 border-b border-line bg-brand-800 px-4 py-3 text-white">
+      <header className="flex items-center gap-2 border-b border-line bg-brand-800 px-4 py-3 text-ink">
         <Link href="/" className="mr-auto leading-tight" aria-label="PRATISAAD home">
           <span className="block text-xl font-bold">प्रतिसाद</span>
-          <span className="block text-xs text-brand-100">{t("appTagline", lang)}</span>
+          <span className="block text-xs text-ink">{t("appTagline", lang)}</span>
         </Link>
         <button
           type="button"
           onClick={() => setDrawer(true)}
-          className="min-h-11 rounded-xl border border-white/30 px-3 text-sm font-semibold hover:bg-white/10"
+          className="min-h-11 rounded-xl border border-ink/30 px-3 text-sm font-semibold hover:bg-brand-hover"
         >
           📋 {t("myComplaints", lang)}
         </button>
@@ -171,7 +171,7 @@ export function ChatApp() {
               saveLang(l.code);
             }}
             className={`min-h-11 flex-1 rounded-xl text-base font-semibold ${
-              lang === l.code ? "bg-brand-700 text-white" : "text-ink hover:bg-brand-50"
+              lang === l.code ? "bg-brand-700 text-ink" : "text-ink hover:bg-brand-50"
             }`}
           >
             {l.label}
@@ -235,7 +235,7 @@ export function ChatApp() {
           <button
             type="submit"
             disabled={!input.trim() || activity !== "idle"}
-            className="h-14 shrink-0 rounded-2xl bg-brand-700 px-5 font-semibold text-white disabled:opacity-40"
+            className="h-14 shrink-0 rounded-2xl bg-brand-700 px-5 font-semibold text-ink disabled:opacity-40"
           >
             {t("send", lang)}
           </button>
@@ -301,7 +301,7 @@ function Bubble({ m, children }: { m: Msg; children: React.ReactNode }) {
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
         className={`animate-rise max-w-[85%] rounded-2xl px-4 py-2.5 leading-relaxed ${
-          mine ? "rounded-br-md bg-brand-700 text-white" : "rounded-bl-md border border-line bg-white"
+          mine ? "rounded-br-md bg-brand-700 text-ink" : "rounded-bl-md border border-line bg-white"
         }`}
       >
         {children}
@@ -315,7 +315,7 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="min-h-11 rounded-full border border-brand-700/30 bg-white px-4 font-semibold text-brand-800 hover:bg-brand-50"
+      className="min-h-11 rounded-full border border-brand-700/30 bg-white px-4 font-semibold text-brand-ink hover:bg-brand-50"
     >
       {children}
     </button>

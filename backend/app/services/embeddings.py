@@ -103,7 +103,8 @@ def get_embedder() -> Embedder:
 
 @lru_cache(maxsize=1)
 def _configured_embedder() -> Embedder:
-    if settings.embedding_provider == "fake":
+    if settings.embedding_provider == "fake" or not settings.google_api_key.strip():
+        # no key -> every Gemini embedding call would fail; the offline embedder keeps memory + duplicates working
         from app.services.fake_ai import FakeEmbedder
 
         return FakeEmbedder()

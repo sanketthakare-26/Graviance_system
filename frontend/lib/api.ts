@@ -1,6 +1,7 @@
 // Typed client for the PRATISAAD backend (FastAPI). Only citizen-facing endpoints live here.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Trailing slashes are stripped: "https://x.onrender.com/" + "/api/..." would give "//api/..." -> 404 on every call.
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").trim().replace(/\/+$/, "");
 
 export type Lang = "mr" | "hi" | "en";
 

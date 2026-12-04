@@ -10,7 +10,7 @@ export function TokenBox() {
   return (
     <div className="relative">
       <button type="button" onClick={() => { setValue(officerToken()); setOpen(!open); }}
-              className="rounded-full border border-white/30 px-3 py-1 text-xs hover:bg-white/10" aria-expanded={open}>
+              className="rounded-full border border-ink/30 px-3 py-1 text-xs hover:bg-brand-hover" aria-expanded={open}>
         🔑 Access token
       </button>
       {open && (
@@ -21,7 +21,7 @@ export function TokenBox() {
                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm" />
           <p className="mt-1 text-[11px] text-muted">Needed only on a public deployment. Stored in this browser.</p>
           <div className="mt-2 flex gap-2">
-            <button className="rounded-xl bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white">Save</button>
+            <button className="rounded-xl bg-brand-700 px-3 py-1.5 text-sm font-semibold text-ink">Save</button>
             <button type="button" className="rounded-xl border border-line px-3 py-1.5 text-sm"
                     onClick={() => { setOfficerToken(""); window.location.reload(); }}>Clear</button>
           </div>

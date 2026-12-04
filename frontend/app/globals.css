@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
-/* PRATISAAD design tokens: calm teal for trust, saffron as a sparing accent, warm paper background.
-   Contrast of text colours on their backgrounds is >= 4.5:1. */
+/* PRATISAAD design tokens: sage green (#9CAF88) for the brand, saffron as a sparing accent, warm paper background.
+   Sage is light, so text ON sage uses ink (#1c2321, 6.8:1) and sage-coloured TEXT on light backgrounds uses
+   brand-ink (#3b4d2f, 9.2:1 on white). Contrast of text colours on their backgrounds is >= 4.5:1. */
 @theme {
   --color-paper: #f6f4ef;
   --color-ink: #1c2321;
   --color-muted: #5b6662;
   --color-line: #dcd8cf;
 
-  --color-brand-50: #eef7f6;
-  --color-brand-100: #d5ecea;
-  --color-brand-600: #0f766e;
-  --color-brand-700: #0b5e58;
-  --color-brand-800: #094a46;
+  --color-brand-50: #f2f5ee; /* light sage tint: hover rows, soft panels */
+  --color-brand-100: #dfe7d6; /* sage tint: light borders */
+  --color-brand-600: #9caf88; /* sage */
+  --color-brand-700: #9caf88; /* sage: buttons, selected states, progress */
+  --color-brand-800: #9caf88; /* sage: headers */
+  --color-brand-hover: #8a9e76; /* slightly deeper sage for hover on sage */
+  --color-brand-ink: #3b4d2f; /* dark sage green for text on light backgrounds */
 
   --color-saffron-100: #fdf0dc;
   --color-saffron-600: #b45309;

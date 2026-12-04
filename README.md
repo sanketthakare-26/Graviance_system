@@ -723,6 +723,7 @@ Run the server and open **http://localhost:8000/docs** to try every endpoint.
 - *2026-12-01:* an officer's category correction keeps the case with a human (R8) and becomes a classifier example. The AI never takes back a case an officer has touched.
 - *2026-12-01:* the copilot only drafts; sending is a separate, officer-approved call. Replies on sensitive cases go in-app only.
 - *2026-12-01:* chart colours come from the dataviz reference palette and were **checked with its validator**. The brand teal failed the chroma floor as a data colour, so it is kept for interface chrome only.
+- *2026-12-04:* the brand colour changed from dark teal to **sage green `#9CAF88`** (colour only; layout, text and features unchanged). It is set once in the `brand-*` tokens in `frontend/app/globals.css`. Because sage is light, text on sage uses ink `#1c2321` (6.8:1), sage-coloured text on white uses `brand-ink` `#3b4d2f` (9.2:1), and hover on sage uses `brand-hover` `#8a9e76`. Chart and risk colours are unchanged.
 - *2026-12-01:* the map uses taluka centres only, never exact points; sensitive cases are counted, never itemised.
 - *2026-12-01:* Next.js 16 + Tailwind 4 load CSS through `@tailwindcss/turbopack` in `next.config.ts`. **Don't overwrite that config without keeping the `turbopack.rules` entry**; we did once, and all styling silently disappeared.
 - *2026-12-01:* the Action agent's tool **order** is fixed code; the LLM only drafts work-order text, and its day estimate is clamped to the SLA.
@@ -842,6 +843,11 @@ macOS/Linux: use `source .venv/bin/activate` and `python` instead of the `.venv\
 4. **Free plan caveat:** the disk is wiped on every restart or idle spin-down (after ~15 min), and the first request after a spin-down takes ~1 min. The app re-seeds itself from the CSVs, but filed complaints and drills disappear. For a persistent demo use a paid plan and uncomment the `disk:` block (mounted at `/data`).
 
 **Frontend on Vercel:** import the repo, set **Root Directory = `frontend`**, add env `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com`, and deploy.
+
+**Live deployment (2026-12-04):** frontend https://pratisaadvercelapp.vercel.app (Vercel, Git-connected, root `frontend`, Next.js preset) · backend https://graviance-system-backend.onrender.com (Render web service, Docker, `backend/Dockerfile`). Fixes found while deploying:
+- `NEXT_PUBLIC_API_URL` was saved with a trailing `/`, so every call went to `//api/...` (404). `frontend/lib/api.ts` now strips trailing slashes; the backend also ignores a trailing `/` in `CORS_ORIGINS`.
+- With an empty `GOOGLE_API_KEY` every AI step failed (drafts "busy", Ask the district 503). The backend now falls back to the labelled offline rules (`offline-rules-v1`) and `/api/health` reports `"ai": "offline-rules (GOOGLE_API_KEY not set)"`. Add a key on Render to use Gemini.
+- Render env to set by hand (the service was created from the form, not the Blueprint): `CORS_ORIGINS=https://pratisaadvercelapp.vercel.app`, `OFFICER_ACCESS_TOKEN` (otherwise `/officer` is open to anyone), `CITIZEN_REF_SALT`, optional `GOOGLE_API_KEY`.
 
 **Before you share the URL:**
 - [ ] Open `/citizen` on a phone, then file and track a complaint.

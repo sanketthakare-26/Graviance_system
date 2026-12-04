@@ -58,7 +58,7 @@ export function Alerts() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusChip level={LEVEL[a.type] ?? "warning"}>{LABEL[a.type] ?? a.type}</StatusChip>
               {a.grievance_id && (
-                <Link href={`/officer/grievances/${a.grievance_id}`} className="font-mono text-xs font-semibold text-brand-700 hover:underline">
+                <Link href={`/officer/grievances/${a.grievance_id}`} className="font-mono text-xs font-semibold text-brand-ink hover:underline">
                   {a.grievance_id}
                 </Link>
               )}

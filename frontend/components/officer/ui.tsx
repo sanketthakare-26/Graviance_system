@@ -24,7 +24,7 @@ export function StatusChip({ level, children }: { level: keyof typeof STATUS; ch
 
 export function Pill({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "brand" | "safe" }) {
   const cls =
-    tone === "brand" ? "bg-brand-50 text-brand-800" : tone === "safe" ? "bg-safe-50 text-safe-700" : "bg-paper text-muted";
+    tone === "brand" ? "bg-brand-50 text-brand-ink" : tone === "safe" ? "bg-safe-50 text-safe-700" : "bg-paper text-muted";
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
 }
 
@@ -89,7 +89,7 @@ export function Card({ title, children, right }: { title: string; children: Reac
 }
 
 export const btn = "min-h-10 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50";
-export const btnPrimary = `${btn} bg-brand-700 text-white hover:bg-brand-800`;
+export const btnPrimary = `${btn} bg-brand-700 text-ink hover:bg-brand-hover`;
 export const btnGhost = `${btn} border border-line bg-white text-ink hover:bg-brand-50`;
 export const field = "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink";
 

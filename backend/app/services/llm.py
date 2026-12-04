@@ -144,10 +144,34 @@ def get_llm() -> LLM:
     return _override.get() or _configured_llm()
 
 
+def gemini_key_missing() -> bool:
+    return not settings.google_api_key.strip()
+
+
 @lru_cache(maxsize=1)
 def _configured_llm() -> LLM:
     if settings.llm_provider == "fake":
         from app.services.fake_ai import FakeLLM
 
         return FakeLLM()
+    if gemini_key_missing():
+        # Without a key every Gemini call fails (drafts degrade, Ask returns 503). Use the offline keyword rules
+        # instead - the same ones the quota-free drill uses - labelled "offline-rules-v1" in the audit log.
+        import logging
+
+        from app.services.fake_ai import OfflineRulesLLM
+
+        logging.getLogger(__name__).warning(
+            "GOOGLE_API_KEY is empty: using the offline keyword rules (offline-rules-v1) instead of Gemini. "
+            "Set GOOGLE_API_KEY in backend/.env to use Gemini.")
+        return OfflineRulesLLM()
     return GeminiLLM(settings.google_api_key, [settings.llm_model, settings.llm_fallback_model], settings.llm_timeout_s)
+
+
+def ai_mode() -> str:
+    """What powers the AI agents right now (shown by /api/health)."""
+    if settings.llm_provider == "fake":
+        return "offline (LLM_PROVIDER=fake)"
+    if gemini_key_missing():
+        return "offline-rules (GOOGLE_API_KEY not set)"
+    return f"gemini ({settings.llm_model})"

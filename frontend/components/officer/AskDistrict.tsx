@@ -60,7 +60,7 @@ export function AskDistrict() {
         <div className="mt-3 flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
             <button key={e} type="button" onClick={() => void ask(e)} disabled={busy}
-                    className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50">
+                    className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-50">
               {e}
             </button>
           ))}

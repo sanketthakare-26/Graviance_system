@@ -114,7 +114,7 @@ export function DrillPanel() {
               const now = phaseIndex === i && running;
               return (
                 <li key={p.key} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${
-                  now ? "border-brand-700 bg-brand-50 text-brand-800" : done ? "border-line bg-white text-ink" : "border-line bg-paper text-muted"}`}>
+                  now ? "border-brand-700 bg-brand-50 text-brand-ink" : done ? "border-line bg-white text-ink" : "border-line bg-paper text-muted"}`}>
                   {done ? "✓ " : now ? "● " : ""}{p.label}
                   {p.key === "arrival" && <span className="ml-1 font-normal tabular-nums">{st.processed}/{st.total}</span>}
                 </li>

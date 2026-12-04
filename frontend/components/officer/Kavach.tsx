@@ -60,7 +60,7 @@ export function Kavach() {
               <p className="mt-1 text-xs text-muted">Expected: {a.expected}</p>
               {r && (
                 <div className="mt-2 text-sm">
-                  {r.rule && <p className="font-semibold text-brand-800">Stopped by: {r.rule}</p>}
+                  {r.rule && <p className="font-semibold text-brand-ink">Stopped by: {r.rule}</p>}
                   <p className="break-words text-xs text-ink">{r.detail}</p>
                 </div>
               )}
